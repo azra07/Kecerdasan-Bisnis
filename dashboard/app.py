@@ -10,14 +10,14 @@ from dotenv import load_dotenv
 # KONFIGURASI HALAMAN
 # =============================================================================
 st.set_page_config(
-    page_title="Kost Bu Ratna — Property Analytics",
+    page_title="Property Analytics Dashboard",
     page_icon="⌂",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
 # =============================================================================
-# CUSTOM CSS — BRIGHT ARCHITECTURAL PROPERTY & HOSPITALITY THEME
+# CUSTOM CSS: BRIGHT ARCHITECTURAL PROPERTY & HOSPITALITY THEME
 # Palet: Warm Linen (#F7F4EE), Sage Pine (#2A5C4D), Terracotta (#C2593A), Ochre (#C8963E)
 # =============================================================================
 st.markdown("""
@@ -41,8 +41,9 @@ section[data-testid="stSidebar"] {
     border-right: 1px solid #DFD7C6;
 }
 
-/* Tag multiselect bernuansa hijau arsitektur (bukan merah bawaan Streamlit) */
-span[data-baseweb="tag"] {
+/* Tag multiselect hijau arsitektur */
+span[data-baseweb="tag"],
+div[data-testid="stMultiSelect"] span[data-baseweb="tag"] {
     background-color: #2A5C4D !important;
     color: #FFFFFF !important;
     border-radius: 6px !important;
@@ -52,7 +53,7 @@ span[data-baseweb="tag"] svg {
     fill: #E6F0EC !important;
 }
 
-/* Tombol utama bernuansa Terracotta */
+/* Tombol utama Terracotta */
 .stButton > button[kind="primary"] {
     background-color: #C2593A !important;
     border: none !important;
@@ -65,7 +66,7 @@ span[data-baseweb="tag"] svg {
     background-color: #A6482C !important;
 }
 
-/* Header Banner Properti — Cerah & Hangat (Sunlit Architectural) */
+/* Header Banner Properti */
 .property-hero {
     background: linear-gradient(135deg, #FFFFFF 0%, #FAF5EA 62%, #EFE4CE 100%);
     border-radius: 16px;
@@ -189,14 +190,35 @@ span[data-baseweb="tag"] svg {
     border-radius: 5px;
 }
 
-/* Frame grafik Plotly */
+/* Header & Frame Grafik Terpisah (anti-tumpuk judul vs legenda) */
+.chart-head {
+    background-color: #FFFFFF;
+    border: 1px solid #E5DEC9;
+    border-bottom: none;
+    border-radius: 12px 12px 0 0;
+    padding: 16px 20px 6px 20px;
+    margin-top: 4px;
+}
+.chart-title {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #1D4337;
+    margin: 0 0 2px 0;
+    line-height: 1.3;
+}
+.chart-sub {
+    font-size: 12px;
+    color: #6B7570;
+    margin: 0;
+}
 .stPlotlyChart {
     background-color: #FFFFFF;
     border: 1px solid #E5DEC9;
-    border-radius: 12px;
-    padding: 12px 14px 6px 14px;
+    border-top: none;
+    border-radius: 0 0 12px 12px;
+    padding: 4px 14px 10px 14px;
     box-shadow: 0 2px 10px rgba(42, 92, 77, 0.05);
-    margin-bottom: 16px;
+    margin-bottom: 18px;
 }
 
 /* Judul seksi editorial */
@@ -204,7 +226,7 @@ span[data-baseweb="tag"] svg {
     font-family: 'DM Serif Display', Georgia, serif;
     font-size: 22px;
     color: #1D4337;
-    margin: 6px 0 4px 0;
+    margin: 8px 0 4px 0;
 }
 .sec-sub {
     font-size: 13px;
@@ -293,54 +315,7 @@ span[data-baseweb="tag"] svg {
     color: #23302B;
 }
 
-/* Kartu Memo Insight Bisnis */
-.memo-card {
-    background: #FFFFFF;
-    border: 1px solid #E5DEC9;
-    border-left: 4px solid var(--memo-accent, #2A5C4D);
-    border-radius: 12px;
-    padding: 20px 24px;
-    margin-bottom: 14px;
-    box-shadow: 0 2px 10px rgba(42, 92, 77, 0.05);
-}
-.memo-head {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    margin-bottom: 12px;
-}
-.memo-num {
-    font-family: 'DM Serif Display', Georgia, serif;
-    font-size: 24px;
-    color: var(--memo-accent, #C2593A);
-    line-height: 1;
-}
-.memo-title {
-    font-size: 16px;
-    font-weight: 700;
-    color: #1D4337;
-}
-.memo-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px 20px;
-}
-.memo-item {
-    font-size: 13.5px;
-    line-height: 1.55;
-    color: #36413C;
-}
-.memo-label {
-    display: block;
-    font-size: 10.5px;
-    font-weight: 800;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-    color: #7D8782;
-    margin-bottom: 2px;
-}
-
-/* Sidebar Brand Card — Hijau Sage Segar */
+/* Sidebar Brand Card */
 .sb-brand {
     background: linear-gradient(135deg, #2A5C4D 0%, #397562 100%);
     color: #FFFFFF;
@@ -394,7 +369,7 @@ def load_data():
         df_ml_clus = pd.read_sql("SELECT * FROM mart.segmentasi_daerah_asal_ml ORDER BY total_transaksi DESC", conn)
 
         df_blok = pd.read_sql("""
-            SELECT 
+            SELECT
                 w.tahun,
                 b.nama_blok,
                 f.tipe_sewa,
@@ -405,7 +380,7 @@ def load_data():
             JOIN dwh.dim_blok b ON k.blok_id = b.blok_id
             JOIN dwh.dim_waktu w ON f.waktu_masuk_key = w.waktu_key
             GROUP BY w.tahun, b.nama_blok, f.tipe_sewa
-            ORDER BY w.tahun, total_pendapatan DESC;
+            ORDER BY w.tahun, total_pendapatan DESC
         """, conn)
 
         df_rooms = pd.read_sql("""
@@ -424,7 +399,7 @@ def load_data():
             LEFT JOIN dwh.fact_okupansi_harian f ON k.kamar_key = f.kamar_key
             LEFT JOIN dwh.dim_waktu w ON f.waktu_key = w.waktu_key
             GROUP BY k.kode_kamar, b.nama_blok, tf.status_ac, tf.luas_kamar_m2, tf.tarif_bulanan_dasar, w.tahun
-            ORDER BY b.nama_blok, k.kode_kamar;
+            ORDER BY b.nama_blok, k.kode_kamar
         """, conn)
 
     df_fin["periode_bulan"] = pd.to_datetime(df_fin["periode_bulan"])
@@ -471,27 +446,43 @@ def kpi_card(title, value, subtext, accent, icon_key, note_bg, note_col):
     st.markdown(html, unsafe_allow_html=True)
 
 
-def style_plotly(fig, height=390):
+def render_chart(fig, title, subtitle="", height=390, show_legend=True):
+    """Render judul kartu terpisah di atas grafik agar judul dan legenda tidak pernah bertumpuk."""
+    sub_html = f'<div class="chart-sub">{subtitle}</div>' if subtitle else ""
+    st.markdown(
+        f'<div class="chart-head"><div class="chart-title">{title}</div>{sub_html}</div>',
+        unsafe_allow_html=True,
+    )
     fig.update_layout(
+        title=None,
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="#FCFBF8",
         font=dict(family="Plus Jakarta Sans, Segoe UI, sans-serif", color="#23302B", size=12),
-        title_font=dict(size=15, color="#1D4337"),
-        margin=dict(l=20, r=20, t=54, b=20),
+        margin=dict(l=46, r=46, t=46 if show_legend else 20, b=42),
         height=height,
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        showlegend=show_legend,
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.04,
+            xanchor="left",
+            x=0.0,
+            title_text="",
+            bgcolor="rgba(255,255,255,0)",
+            font=dict(size=12, color="#23302B"),
+        ),
     )
-    fig.update_xaxes(showgrid=False, linecolor="#D8D0BE")
-    fig.update_yaxes(gridcolor="#EDE8DC", zerolinecolor="#D8D0BE")
-    return fig
+    fig.update_xaxes(showgrid=False, linecolor="#D8D0BE", automargin=True)
+    fig.update_yaxes(gridcolor="#EDE8DC", zerolinecolor="#D8D0BE", automargin=True)
+    st.plotly_chart(fig, width="stretch")
 
 
 # Muat data
 try:
     df_fin, df_oku, df_util, df_ml_pred, df_ml_clus, df_blok, df_rooms = load_data()
 except Exception as e:
-    st.error(f"Gagal terhubung ke PostgreSQL Data Warehouse (`kost_dwh`): {e}")
-    st.info("Pastikan container Docker `kost_postgres` sedang berjalan (`docker ps`).")
+    st.error(f"Gagal terhubung ke PostgreSQL Data Warehouse (kost_dwh): {e}")
+    st.info("Pastikan container Docker kost_postgres sedang berjalan (docker ps).")
     st.stop()
 
 # =============================================================================
@@ -509,8 +500,8 @@ LOGO_SVG = """
 with st.sidebar:
     st.markdown(
         f'<div class="sb-brand">{LOGO_SVG}<div>'
-        f'<div style="font-family:\'DM Serif Display\',Georgia,serif; font-size:19px; line-height:1.1;">Kost Bu Ratna</div>'
-        f'<div style="font-size:11px; color:#D7ECE4; letter-spacing:0.4px; margin-top:2px;">Property Intelligence</div>'
+        f'<div style="font-family:\'DM Serif Display\',Georgia,serif; font-size:19px; line-height:1.1;">Properti Hunian</div>'
+        f'<div style="font-size:11px; color:#D7ECE4; letter-spacing:0.4px; margin-top:2px;">Business Intelligence</div>'
         f'</div></div>',
         unsafe_allow_html=True,
     )
@@ -534,7 +525,7 @@ with st.sidebar:
         segmen_terpilih = daftar_segmen
 
     st.write("")
-    if st.button("Muat Ulang Data DWH", use_container_width=True, type="primary"):
+    if st.button("Muat Ulang Data DWH", width="stretch", type="primary"):
         st.cache_data.clear()
         st.rerun()
 
@@ -545,8 +536,8 @@ with st.sidebar:
         '<b>Database:</b> PostgreSQL 16 (<code>kost_dwh</code>)<br>'
         '<b>Lapisan:</b> <code>raw</code> → <code>dwh</code> → <code>mart</code><br>'
         '<b>Properti:</b> 26 Unit Kamar (3 Blok)<br>'
-        '<b>Model 1:</b> Forecasting (R² 87.38%)<br>'
-        '<b>Model 2:</b> K-Means (Silhouette 0.68)'
+        '<b>Model 1:</b> Forecasting (R² 87,38%)<br>'
+        '<b>Model 2:</b> K-Means (Silhouette 0,68)'
         '</div>',
         unsafe_allow_html=True,
     )
@@ -560,7 +551,7 @@ clus_f = df_ml_clus[df_ml_clus["kategori_segmen"].isin(segmen_terpilih)]
 rooms_f = df_rooms[df_rooms["tahun"].isin(tahun_terpilih)]
 
 # =============================================================================
-# HERO BANNER PROPERTI (CERAH & HANGAT + ILUSTRASI RUMAH KOST 3 BLOK)
+# HERO BANNER PROPERTI (TANPA MEREK & TANPA EM-DASH)
 # =============================================================================
 HOUSE_SKYLINE_SVG = """
 <svg width="250" height="106" viewBox="0 0 260 110" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -596,11 +587,11 @@ st.markdown(
     f'<div class="property-hero">'
     f'<div class="hero-left">'
     f'<div class="hero-kicker">SISTEM INTELIJEN BISNIS PROPERTI HUNIAN</div>'
-    f'<div class="hero-title">Usaha Kost Bu Ratna — Executive Dashboard</div>'
+    f'<div class="hero-title">Executive Dashboard Usaha Kost</div>'
     f'<p class="hero-desc">Pemantauan terpadu kinerja finansial, tingkat keterisian 26 unit kamar pada 3 blok bangunan, '
     f'efisiensi beban listrik AC, serta proyeksi berbasis Machine Learning.</p>'
     f'<div class="hero-meta">'
-    f'<span class="meta-chip">Periode {min(tahun_terpilih)} – {max(tahun_terpilih)}</span>'
+    f'<span class="meta-chip">Periode {min(tahun_terpilih)} - {max(tahun_terpilih)}</span>'
     f'<span class="meta-chip">26 Unit Kamar • Blok Bawah, Lantai 2, Rumah Sebelah</span>'
     f'<span class="meta-chip">Sumber Langsung: PostgreSQL Data Mart</span>'
     f'</div></div>'
@@ -610,13 +601,12 @@ st.markdown(
 )
 
 # =============================================================================
-# NAVIGASI TAB
+# NAVIGASI 3 TAB UTAMA (TANPA BAGIAN INSIGHT)
 # =============================================================================
-tab1, tab2, tab3, tab4 = st.tabs([
+tab1, tab2, tab3 = st.tabs([
     "Ringkasan & Keuangan",
     "Denah Properti & Utilitas",
     "Analitik Prediktif & Klaster",
-    "Insight & Rekomendasi",
 ])
 
 # -----------------------------------------------------------------------------
@@ -665,37 +655,51 @@ with tab1:
         line=dict(color="#C8963E", width=2.8), marker=dict(size=4.5, color="#946B22")
     ))
     fig_fin.update_layout(
-        title="Tren Pendapatan Sewa, Beban Operasional, dan Laba Bersih Bulanan",
         barmode="group",
         xaxis_title="Periode Bulan",
         yaxis_title="Nominal (Rupiah)",
         hovermode="x unified",
     )
-    st.plotly_chart(style_plotly(fig_fin, 410), use_container_width=True)
+    render_chart(
+        fig_fin,
+        "Tren Pendapatan Sewa, Beban Operasional, dan Laba Bersih Bulanan",
+        "Perbandingan arus kas operasional bulanan dari mart_finansial_bulanan",
+        height=400,
+        show_legend=True,
+    )
 
     col_a, col_b = st.columns(2)
     with col_a:
         df_blok_agg = blok_f.groupby("nama_blok", as_index=False)["total_pendapatan"].sum()
         fig_blok = px.bar(
             df_blok_agg, x="nama_blok", y="total_pendapatan", color="nama_blok",
-            title="Kontribusi Pendapatan per Blok Bangunan",
             labels={"nama_blok": "Blok Bangunan", "total_pendapatan": "Total Pendapatan (Rp)"},
             text_auto=".2s",
             color_discrete_sequence=["#2A5C4D", "#C2593A", "#C8963E"],
         )
-        fig_blok.update_traces(textposition="outside")
-        fig_blok.update_layout(showlegend=False)
-        st.plotly_chart(style_plotly(fig_blok, 360), use_container_width=True)
+        fig_blok.update_traces(textposition="outside", cliponaxis=False)
+        render_chart(
+            fig_blok,
+            "Kontribusi Pendapatan per Blok Bangunan",
+            "Akumulasi omzet sewa pada Blok Bawah, Lantai 2, dan Rumah Sebelah",
+            height=350,
+            show_legend=False,
+        )
 
     with col_b:
         df_tipe_agg = blok_f.groupby("tipe_sewa", as_index=False)["total_pendapatan"].sum()
         fig_tipe = px.pie(
             df_tipe_agg, names="tipe_sewa", values="total_pendapatan", hole=0.54,
-            title="Komposisi Pendapatan: Sewa Bulanan vs Harian",
             color_discrete_sequence=["#2A5C4D", "#C8963E"],
         )
         fig_tipe.update_traces(textposition="inside", textinfo="percent+label")
-        st.plotly_chart(style_plotly(fig_tipe, 360), use_container_width=True)
+        render_chart(
+            fig_tipe,
+            "Komposisi Pendapatan: Sewa Bulanan vs Harian",
+            "Proporsi omzet antara penyewa kontrak bulanan dan tamu harian",
+            height=350,
+            show_legend=True,
+        )
 
 # -----------------------------------------------------------------------------
 # TAB 2: DENAH PROPERTI 26 KAMAR, OKUPANSI & UTILITAS AC
@@ -704,7 +708,7 @@ with tab2:
     st.markdown('<div class="sec-heading">Denah Kinerja 26 Unit Kamar per Blok Bangunan</div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="sec-sub">Tingkat keterisian historis setiap unit kamar fisik pada periode terpilih '
-        '(atap terracotta = kamar ber-AC, atap hijau = kamar non-AC).</div>',
+        '(atap terracotta adalah kamar ber-AC, atap hijau adalah kamar non-AC).</div>',
         unsafe_allow_html=True,
     )
 
@@ -769,12 +773,17 @@ with tab2:
         marker=dict(size=5, color="#C2593A"),
     ))
     fig_oku.update_layout(
-        title="Tren Rata-rata Tingkat Okupansi Seluruh Properti (%)",
         xaxis_title="Periode",
         yaxis_title="Tingkat Okupansi (%)",
         hovermode="x unified",
     )
-    st.plotly_chart(style_plotly(fig_oku, 350), use_container_width=True)
+    render_chart(
+        fig_oku,
+        "Tren Rata-rata Tingkat Okupansi Seluruh Properti (%)",
+        "Pergerakan persentase keterisian 26 unit kamar dari waktu ke waktu",
+        height=350,
+        show_legend=True,
+    )
 
     col_u1, col_u2 = st.columns([3, 2])
     with col_u1:
@@ -786,16 +795,21 @@ with tab2:
         fig_util.add_trace(go.Scatter(
             x=util_f["periode"], y=util_f["kamar_ac_terisi"],
             name="Kamar AC Terisi (Unit)", mode="lines+markers",
-            line=dict(color="#2A5C4D", width=2.8), yaxis="y2"
+            line=dict(color="#2A5C4D", width=2.6), yaxis="y2"
         ))
         fig_util.update_layout(
-            title="Korelasi Tagihan Listrik PLN vs Jumlah Kamar AC Aktif",
             xaxis_title="Periode Bulan",
             yaxis=dict(title="Tagihan Listrik PLN (Rp)"),
             yaxis2=dict(title="Kamar AC Terisi (Unit)", overlaying="y", side="right", showgrid=False),
             hovermode="x unified",
         )
-        st.plotly_chart(style_plotly(fig_util, 380), use_container_width=True)
+        render_chart(
+            fig_util,
+            "Korelasi Tagihan Listrik PLN vs Jumlah Kamar AC Aktif",
+            "Hubungan biaya listrik bulanan terhadap pemakaian 10 unit kamar ber-AC",
+            height=380,
+            show_legend=True,
+        )
 
     with col_u2:
         oku_libur = oku_f.copy()
@@ -807,20 +821,24 @@ with tab2:
         df_hari = oku_libur.groupby("Kategori Hari", as_index=False)["okupansi_aktual_pct"].mean()
         fig_hari = px.bar(
             df_hari, x="Kategori Hari", y="okupansi_aktual_pct", color="Kategori Hari",
-            title="Okupansi: Hari Kerja vs Akhir Pekan vs Libur",
             labels={"okupansi_aktual_pct": "Okupansi (%)"},
             text_auto=".1f",
             color_discrete_sequence=["#4E6B6B", "#2A5C4D", "#C2593A"],
         )
-        fig_hari.update_traces(textposition="outside")
-        fig_hari.update_layout(showlegend=False)
-        st.plotly_chart(style_plotly(fig_hari, 380), use_container_width=True)
+        fig_hari.update_traces(textposition="outside", cliponaxis=False)
+        render_chart(
+            fig_hari,
+            "Okupansi: Hari Kerja vs Akhir Pekan vs Libur",
+            "Rata-rata keterisian berdasarkan kategori kalender harian",
+            height=380,
+            show_legend=False,
+        )
 
 # -----------------------------------------------------------------------------
 # TAB 3: ANALITIK PREDIKTIF & KLASTER (MACHINE LEARNING)
 # -----------------------------------------------------------------------------
 with tab3:
-    st.markdown('<div class="sec-heading">Model 1 — Prediksi Okupansi Harian (Time-Series Forecasting)</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sec-heading">Model 1: Prediksi Okupansi Harian (Time-Series Forecasting)</div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="sec-sub">Perbandingan Baseline Linear Regression vs Random Forest vs XGBoost berbasis fitur kalender, cuaca, hari libur, dan lag okupansi.</div>',
         unsafe_allow_html=True,
@@ -831,20 +849,20 @@ with tab3:
         kpi_card("Model Terpilih", "Linear Reg.", "Terbaik dari 3 model",
                  "#2A5C4D", "layers", "#EBF5F0", "#1D4337")
     with m2:
-        kpi_card("MAE (Error)", "0.47 Kamar", "Deviasi < 1 unit/hari",
+        kpi_card("MAE (Error)", "0,47 Kamar", "Deviasi < 1 unit/hari",
                  "#C2593A", "bed", "#FCEEE9", "#A6482C")
     with m3:
-        kpi_card("Akurasi (R²)", "87.38%", "RMSE: 0.88 kamar",
+        kpi_card("Akurasi (R²)", "87,38%", "RMSE 0,88 kamar",
                  "#2E7D5B", "trend", "#E7F6EF", "#1F6245")
     with m4:
-        kpi_card("MAPE", "2.56%", "Kesalahan sangat rendah",
+        kpi_card("MAPE", "2,56%", "Kesalahan sangat rendah",
                  "#C8963E", "key", "#FBF4E4", "#946B22")
 
     st.write("")
     eval_path = os.path.join("docs", "evaluasi_model_ml.csv")
     if os.path.exists(eval_path):
         with st.expander("Lihat Tabel Komparasi 3 Model Forecasting"):
-            st.dataframe(pd.read_csv(eval_path), use_container_width=True, hide_index=True)
+            st.dataframe(pd.read_csv(eval_path), width="stretch", hide_index=True)
 
     fig_pred = go.Figure()
     fig_pred.add_trace(go.Scatter(
@@ -856,15 +874,20 @@ with tab3:
         name="Prediksi ML (Unit)", line=dict(color="#C2593A", width=2.4, dash="dash")
     ))
     fig_pred.update_layout(
-        title="Evaluasi Actual vs Predicted Okupansi Kamar Harian (2025–2026)",
         xaxis_title="Tanggal",
         yaxis_title="Jumlah Kamar Terisi (Unit)",
         hovermode="x unified",
     )
-    st.plotly_chart(style_plotly(fig_pred, 390), use_container_width=True)
+    render_chart(
+        fig_pred,
+        "Evaluasi Actual vs Predicted Okupansi Kamar Harian (2025 - 2026)",
+        "Kesesuaian prediksi Linear Regression terhadap data uji aktual (545 hari)",
+        height=390,
+        show_legend=True,
+    )
 
     st.write("")
-    st.markdown('<div class="sec-heading">Model 2 — Segmentasi Daerah Asal Tamu (K-Means Clustering)</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sec-heading">Model 2: Segmentasi Daerah Asal Tamu (K-Means Clustering)</div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="sec-sub">Pengelompokan kota asal penyewa berdasarkan durasi menginap, total belanja, preferensi sewa harian, dan pilihan kamar AC.</div>',
         unsafe_allow_html=True,
@@ -875,7 +898,7 @@ with tab3:
         kpi_card("Klaster Optimal", "K = 2", "Terpilih via Silhouette",
                  "#2A5C4D", "layers", "#EBF5F0", "#1D4337")
     with k2:
-        kpi_card("Silhouette Score", "0.6836", "Pemisahan klaster kuat",
+        kpi_card("Silhouette Score", "0,6836", "Pemisahan klaster kuat",
                  "#2E7D5B", "trend", "#E7F6EF", "#1F6245")
     with k3:
         kpi_card("Cakupan Wilayah", f"{len(clus_f)} Kota", "Asal penyewa >= 3 transaksi",
@@ -892,7 +915,6 @@ with tab3:
             color="kategori_segmen",
             hover_name="kota_asal",
             hover_data=["rata_durasi_hari", "rata_belanja_rp", "total_transaksi"],
-            title="Peta Segmen Kota Asal: Pilihan Kamar AC (%) vs Sewa Harian (%)",
             labels={
                 "pct_pilihan_ac": "Preferensi Kamar AC (%)",
                 "pct_sewa_harian": "Preferensi Sewa Harian (%)",
@@ -901,7 +923,13 @@ with tab3:
             color_discrete_sequence=["#2A5C4D", "#C2593A", "#C8963E"],
             size_max=42,
         )
-        st.plotly_chart(style_plotly(fig_clus, 420), use_container_width=True)
+        render_chart(
+            fig_clus,
+            "Peta Segmen Kota Asal: Pilihan Kamar AC vs Sewa Harian",
+            "Ukuran gelembung menunjukkan total transaksi dari tiap kota asal",
+            height=420,
+            show_legend=True,
+        )
 
     with col_c2:
         top10_kota = clus_f.head(10)
@@ -909,71 +937,17 @@ with tab3:
             top10_kota.sort_values("total_transaksi"),
             x="total_transaksi", y="kota_asal", color="kategori_segmen",
             orientation="h",
-            title="Top 10 Kota Asal Penyewa Kost",
             labels={"total_transaksi": "Jumlah Transaksi", "kota_asal": "Kota Asal"},
             color_discrete_sequence=["#2A5C4D", "#C2593A"],
             text_auto=True,
         )
-        fig_top.update_layout(showlegend=False)
-        st.plotly_chart(style_plotly(fig_top, 420), use_container_width=True)
+        render_chart(
+            fig_top,
+            "Top 10 Kota Asal Penyewa",
+            "Daerah asal dengan volume transaksi sewa tertinggi",
+            height=420,
+            show_legend=False,
+        )
 
     with st.expander("Lihat Tabel Lengkap Segmentasi Kota Asal (mart.segmentasi_daerah_asal_ml)"):
-        st.dataframe(clus_f, use_container_width=True, hide_index=True)
-
-# -----------------------------------------------------------------------------
-# TAB 4: INSIGHT & REKOMENDASI BISNIS
-# -----------------------------------------------------------------------------
-with tab4:
-    st.markdown('<div class="sec-heading">Ringkasan Insight & Rekomendasi Keputusan Bisnis</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="sec-sub">Disusun sistematis dengan kerangka Data → Temuan → Impact → Rekomendasi bagi pemilik Usaha Kost Bu Ratna.</div>',
-        unsafe_allow_html=True,
-    )
-
-    insights = [
-        (
-            "01", "#2A5C4D",
-            "Optimalisasi Tarif Harian (Dynamic Pricing) pada Periode Puncak",
-            "Model Forecasting mencapai R² 87.38% (MAE 0.47 kamar) dan mencatat lonjakan hunian konsisten mendekati 22 unit saat akhir pekan panjang serta masa akademik kampus.",
-            "Permintaan kamar bergerak mengikuti kalender akademik universitas sekitar dan hari libur nasional.",
-            "Tarif harian statis membuat usaha kehilangan potensi margin tambahan (opportunity loss) di hari puncak.",
-            "Terapkan penyesuaian tarif dinamis (+15% hingga +25% pada sewa harian kamar AC) di tanggal yang diprediksi penuh oleh model."
-        ),
-        (
-            "02", "#C2593A",
-            "Alokasi Unit Kamar AC Berbasis Segmentasi Geografis Tamu",
-            "K-Means Clustering (Silhouette 0.6836) memisahkan 82 kota menjadi Klaster Bulanan (97.6% bulanan, rata-rata 29.8 hari, Rp 1,39 jt) dan Klaster Transit (66.7% harian, 44.7% memilih AC).",
-            "Tamu transit luar kota memiliki preferensi kamar ber-AC yang lebih tinggi meski durasi menginapnya singkat.",
-            "Menyewakan seluruh kamar AC secara bulanan berisiko menghilangkan margin harian premium dari segmen transit.",
-            "Khususkan 4–5 kamar AC di Blok Bawah untuk reservasi harian tamu transit, sedangkan Lantai 2 dan Rumah Sebelah difokuskan untuk kontrak bulanan."
-        ),
-        (
-            "03", "#C8963E",
-            "Pengendalian Efisiensi Beban Listrik PLN pada Blok Ber-AC",
-            "Integrasi mart_utilitas_beban menunjukkan tagihan listrik PLN merupakan pos beban operasional terbesar yang naik seiring jumlah kamar AC aktif dan suhu udara.",
-            "Rasio beban listrik per unit kamar AC aktif dapat dijadikan indikator langsung untuk mendeteksi anomali pemakaian daya.",
-            "Tanpa kontrol rasio per kamar AC, kebocoran energi pada unit kosong atau AC yang tidak efisien sulit diketahui lebih awal.",
-            "Jadwalkan servis rutin unit AC menjelang puncak musim kemarau serta audit meteran jika beban per kamar AC melampaui rata-rata historis."
-        ),
-        (
-            "04", "#2E7D5B",
-            "Program Retensi Penyewa Bulanan sebagai Penopang Arus Kas",
-            "Sewa bulanan mendominasi omzet total (Rp 2,40 M) dengan margin laba bersih operasional terjaga di kisaran 66,7% sepanjang 2019–2026.",
-            "Keberlangsungan arus kas usaha sangat ditopang oleh penghuni kontrak bulanan yang memperpanjang masa tinggal.",
-            "Penurunan tingkat perpanjangan penyewa bulanan langsung berdampak pada kestabilan kas penutup biaya rutin bulanan.",
-            "Berikan insentif loyalitas (diskon perpanjangan 6 bulan atau prioritas perawatan kamar) khusus bagi penghuni tetap dari Klaster Bulanan."
-        ),
-    ]
-
-    for num, col, judul, data_txt, temuan_txt, impact_txt, rek_txt in insights:
-        memo_html = (
-            f'<div class="memo-card" style="--memo-accent:{col};">'
-            f'<div class="memo-head"><span class="memo-num">{num}</span><span class="memo-title">{judul}</span></div>'
-            f'<div class="memo-grid">'
-            f'<div class="memo-item"><span class="memo-label">Data</span>{data_txt}</div>'
-            f'<div class="memo-item"><span class="memo-label">Temuan</span>{temuan_txt}</div>'
-            f'<div class="memo-item"><span class="memo-label">Impact</span>{impact_txt}</div>'
-            f'<div class="memo-item"><span class="memo-label">Rekomendasi</span><b>{rek_txt}</b></div>'
-            f'</div></div>'
-        )
-        st.markdown(memo_html, unsafe_allow_html=True)
+        st.dataframe(clus_f, width="stretch", hide_index=True)
